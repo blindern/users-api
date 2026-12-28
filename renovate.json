@@ -1,6 +1,7 @@
 {
   "extends": [
-    "github>henrist/renovate-config:default"
+    "github>henrist/renovate-config:default",
+    "customManagers:dockerfileVersions"
   ],
   "automerge": true,
   "automergeType": "branch",
