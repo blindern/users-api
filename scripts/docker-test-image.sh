@@ -18,6 +18,8 @@ container_id=$(
     -d \
     --network-alias=service \
     --network $network_id \
+    -e USERS_API_HMAC_KEY=test \
+    -e USERS_API_LDAP_ADMIN_PASSWORD=test \
     "$image_id"
 )
 

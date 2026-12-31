@@ -1,22 +1,25 @@
-FROM eclipse-temurin:25.0.5.1_2-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89
+FROM rust:1.101.0-slim-trixie@sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97 AS build
 
-# renovate: datasource=github-releases depName=open-telemetry/opentelemetry-java-instrumentation
-ENV OTEL_JAVAAGENT_VERSION=v2.34.0
+WORKDIR /build
 
-RUN wget -q "https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/${OTEL_JAVAAGENT_VERSION}/opentelemetry-javaagent.jar" \
-      -O /opentelemetry-javaagent.jar
+# Build the dependencies in a layer of their own, so that they are cached.
+COPY Cargo.toml Cargo.lock ./
+RUN mkdir src && echo 'fn main() {}' > src/main.rs && touch src/lib.rs && cargo build --release --locked
 
-ENV JAVA_TOOL_OPTIONS=-javaagent:/opentelemetry-javaagent.jar
+COPY ca.crt ./
+COPY src src
+# Cargo rebuilds only files that are newer than its last build.
+RUN touch src/main.rs src/lib.rs && cargo build --release --locked
+
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd
+
 ENV OTEL_SERVICE_NAME=users-api
 ENV OTEL_EXPORTER_OTLP_ENDPOINT=http://signoz-otel-collector.zt.foreningenbs.no:4317
-ENV OTEL_EXPORTER_OTLP_PROTOCOL=grpc
-ENV OTEL_METRICS_EXPORTER=otlp
-ENV OTEL_TRACES_EXPORTER=otlp
-ENV OTEL_LOGS_EXPORTER=otlp
 
-COPY build/libs/users-api-1.0-SNAPSHOT-all.jar /users-api.jar
+COPY --from=build /build/target/release/users-api /users-api
 
-COPY build/build.properties /build.properties
+ARG BUILD_TIMESTAMP BUILD_COMMIT BUILD_URL
+ENV BUILD_TIMESTAMP=$BUILD_TIMESTAMP BUILD_COMMIT=$BUILD_COMMIT BUILD_URL=$BUILD_URL
 
 EXPOSE 8000
-CMD ["java", "-jar", "/users-api.jar"]
+CMD ["/users-api"]

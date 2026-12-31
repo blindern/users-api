@@ -2,52 +2,54 @@ name: ci
 on:
   workflow_dispatch:
   push:
+permissions:
+  contents: read
+env:
+  IMAGE: europe-north2-docker.pkg.dev/foreningenbs/fbs-docker/users-api
 jobs:
-  ci:
+  test:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      checks: write
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 25.0.5+100000002.0.LTS
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          cache-provider: basic
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: scripts/test-ldap.sh
+      - run: cargo test --locked
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - run: ./gradlew check
-
-      - name: Publish Test Report
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
-        if: always()
-        with:
-          report_paths: "**/build/test-results/test/TEST-*.xml"
-
-      - run: ./gradlew shadowJar
-      - run: ./gradlew dockerBuildProperties
-      - run: cat build/build.properties
 
       - name: Build container
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           load: true
-          tags: europe-north2-docker.pkg.dev/foreningenbs/fbs-docker/users-api:latest
+          tags: ${{ env.IMAGE }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - run: scripts/docker-test-image.sh europe-north2-docker.pkg.dev/foreningenbs/fbs-docker/users-api:latest
+      - run: scripts/docker-test-image.sh "$IMAGE:latest"
+
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    needs: [test, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - id: gcp-auth
-        if: github.ref == 'refs/heads/master'
         name: Authenticate with Google Cloud
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
@@ -57,30 +59,35 @@ jobs:
           access_token_lifetime: 300s
 
       - name: Login to Artifact Registry
-        if: github.ref == 'refs/heads/master'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: europe-north2-docker.pkg.dev
           username: oauth2accesstoken
           password: ${{ steps.gcp-auth.outputs.access_token }}
 
+      - id: build-time
+        run: echo "timestamp=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
+
       - name: Push container
-        if: github.ref == 'refs/heads/master'
         id: docker_build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           push: true
-          tags: europe-north2-docker.pkg.dev/foreningenbs/fbs-docker/users-api:latest
+          tags: ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          build-args: |
+            BUILD_TIMESTAMP=${{ steps.build-time.outputs.timestamp }}
+            BUILD_COMMIT=${{ github.sha }}
+            BUILD_URL=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
       - name: Deploy
-        if: github.ref == 'refs/heads/master'
         run: |
           curl -sS -i -N -L -H "authorization: bearer $DEPLOYER_TOKEN" -H "content-type: application/json" -X POST "https://deployer.foreningenbs.no/deploy?stream" -d '
           {
             "service": "users-api",
             "attributes": {
-              "image": "europe-north2-docker.pkg.dev/foreningenbs/fbs-docker/users-api@${{ steps.docker_build.outputs.digest }}"
+              "image": "${{ env.IMAGE }}@${{ steps.docker_build.outputs.digest }}"
             }
           }' | tee /tmp/deploy-output.txt
           tail -1 /tmp/deploy-output.txt | grep -q "DEPLOY OK"
