@@ -98,6 +98,12 @@ impl Directory {
     pub fn groups_owned_by(&self, username: &str) -> &Relations {
         self.user_owns.get(username).unwrap_or(&NO_RELATIONS)
     }
+
+    pub fn groups_owned_by_group(&self, name: &str) -> impl Iterator<Item = &str> {
+        let owner = Ref::Group(name.into());
+        let owned = self.groups.values().filter(move |group| group.owners.contains(&owner));
+        owned.map(|group| group.name.as_str())
+    }
 }
 
 fn members_of(group: &Group, groups: &IndexMap<String, Group>) -> Relations {
