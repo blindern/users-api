@@ -1,0 +1,281 @@
+dn: dc=foreningenbs,dc=no
+objectClass: dcObject
+objectClass: organization
+dc: foreningenbs
+o: Test
+
+dn: ou=Users,dc=foreningenbs,dc=no
+objectClass: organizationalUnit
+ou: Users
+
+dn: ou=Groups,dc=foreningenbs,dc=no
+objectClass: organizationalUnit
+ou: Groups
+
+dn: uid=alice,ou=Users,dc=foreningenbs,dc=no
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+objectClass: sambaSamAccount
+uid: alice
+cn:: QWxpY2Ugw4Vz
+givenName: Alice
+sn:: w4Vz
+uidNumber: 10000
+gidNumber: 513
+homeDirectory: /home/alice
+sambaSID: S-1-5-21-1-2-3-21000
+mail: Alice@Example.com
+mail: alice2@example.com
+mobile: +4790000001
+userPassword:: YWxpY2Uvw6Ygw7grw6UmPSUiXOKCrPCfmIA=
+
+dn: uid=bob,ou=Users,dc=foreningenbs,dc=no
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+objectClass: sambaSamAccount
+uid: bob
+cn: Bob Berg
+givenName: Bob
+sn: Berg
+uidNumber: 10001
+gidNumber: 513
+homeDirectory: /home/bob
+sambaSID: S-1-5-21-1-2-3-21002
+mail: bob@example.com
+mobile: 90000002
+userPassword: bobpass
+
+dn: uid=carol,ou=Users,dc=foreningenbs,dc=no
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+objectClass: sambaSamAccount
+uid: carol
+cn:: Q2Fyb2wgw5hkZWfDpXJk
+givenName: Carol
+sn:: w5hkZWfDpXJk
+uidNumber: 10002
+gidNumber: 513
+homeDirectory: /home/carol
+sambaSID: S-1-5-21-1-2-3-21004
+userPassword: carolpass
+
+dn: uid=nopass,ou=Users,dc=foreningenbs,dc=no
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+objectClass: sambaSamAccount
+uid: nopass
+cn: No Password
+givenName: No
+sn: Password
+uidNumber: 10003
+gidNumber: 513
+homeDirectory: /home/nopass
+sambaSID: S-1-5-21-1-2-3-21006
+mail: nopass@example.com
+
+dn: uid=samba,ou=Users,dc=foreningenbs,dc=no
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+objectClass: sambaSamAccount
+uid: samba
+cn: Samba User
+givenName: Samba
+sn: User
+uidNumber: 10004
+gidNumber: 513
+homeDirectory: /home/samba
+sambaSID: S-1-5-21-1-2-3-21008
+mail: samba@example.com
+mobile: 90000004
+userPassword: sambapass
+sambaLMPassword: AA
+sambaNTPassword: BB
+
+dn: uid=leaver,ou=Users,dc=foreningenbs,dc=no
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+objectClass: sambaSamAccount
+uid: leaver
+cn: Leaver Same
+givenName: Leaver
+sn: Same
+uidNumber: 10005
+gidNumber: 513
+homeDirectory: /home/leaver
+sambaSID: S-1-5-21-1-2-3-21010
+mail: leaver@example.com
+userPassword: leaverpass
+
+dn: uid=same,ou=Users,dc=foreningenbs,dc=no
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+objectClass: sambaSamAccount
+uid: same
+cn: Leaver Same
+givenName: Leaver
+sn: Same
+uidNumber: 10006
+gidNumber: 513
+homeDirectory: /home/same
+sambaSID: S-1-5-21-1-2-3-21012
+mail: same@example.com
+userPassword: samepass
+
+dn: uid=editme,ou=Users,dc=foreningenbs,dc=no
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+objectClass: sambaSamAccount
+uid: editme
+cn: Edit Me
+givenName: Edit
+sn: Me
+uidNumber: 10007
+gidNumber: 513
+homeDirectory: /home/editme
+sambaSID: S-1-5-21-1-2-3-21014
+mail: editme@example.com
+mobile: 90000007
+userPassword: editpass
+
+dn: uid=nologin,ou=Users,dc=foreningenbs,dc=no
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+objectClass: sambaSamAccount
+uid: nologin
+cn: System Account
+givenName: System
+sn: Account
+uidNumber: 65000
+gidNumber: 513
+homeDirectory: /home/nologin
+sambaSID: S-1-5-21-1-2-3-131000
+
+dn: cn=beboer,ou=Groups,dc=foreningenbs,dc=no
+objectClass: groupOfNames
+objectClass: posixGroup
+cn: beboer
+gidNumber: 1000
+description:: QmVib2VyZSBww6UgQlM=
+member: uid=alice,ou=Users,dc=foreningenbs,dc=no
+member: uid=bob,ou=Users,dc=foreningenbs,dc=no
+member: uid=ghost,ou=Users,dc=foreningenbs,dc=no
+owner: cn=admin,ou=Groups,dc=foreningenbs,dc=no
+
+dn: cn=admin,ou=Groups,dc=foreningenbs,dc=no
+objectClass: groupOfNames
+objectClass: posixGroup
+cn: admin
+gidNumber: 1001
+member: uid=carol,ou=Users,dc=foreningenbs,dc=no
+owner: uid=carol,ou=Users,dc=foreningenbs,dc=no
+
+dn: cn=nested,ou=Groups,dc=foreningenbs,dc=no
+objectClass: groupOfNames
+objectClass: posixGroup
+cn: nested
+gidNumber: 1002
+member: cn=beboer,ou=Groups,dc=foreningenbs,dc=no
+member: uid=carol,ou=Users,dc=foreningenbs,dc=no
+member: cn=admin,ou=Groups,dc=foreningenbs,dc=no
+owner: uid=bob,ou=Users,dc=foreningenbs,dc=no
+owner: cn=beboer,ou=Groups,dc=foreningenbs,dc=no
+
+dn: cn=deep,ou=Groups,dc=foreningenbs,dc=no
+objectClass: groupOfNames
+objectClass: posixGroup
+cn: deep
+gidNumber: 1003
+member: cn=nested,ou=Groups,dc=foreningenbs,dc=no
+owner: cn=empty,ou=Groups,dc=foreningenbs,dc=no
+
+dn: cn=empty,ou=Groups,dc=foreningenbs,dc=no
+objectClass: groupOfNames
+objectClass: posixGroup
+cn: empty
+gidNumber: 1004
+
+dn: cn=loop-a,ou=Groups,dc=foreningenbs,dc=no
+objectClass: groupOfNames
+objectClass: posixGroup
+cn: loop-a
+gidNumber: 1005
+member: uid=alice,ou=Users,dc=foreningenbs,dc=no
+member: cn=loop-b,ou=Groups,dc=foreningenbs,dc=no
+
+dn: cn=loop-b,ou=Groups,dc=foreningenbs,dc=no
+objectClass: groupOfNames
+objectClass: posixGroup
+cn: loop-b
+gidNumber: 1006
+member: uid=bob,ou=Users,dc=foreningenbs,dc=no
+member: cn=loop-a,ou=Groups,dc=foreningenbs,dc=no
+owner: cn=loop-a,ou=Groups,dc=foreningenbs,dc=no
+
+dn:: Y249R3J1cHBlIMOmw7jDpVwsIG1lZCBrb21tYSxvdT1Hcm91cHMsZGM9Zm9yZW5pbmdlbmJzLGRjPW5v
+objectClass: groupOfNames
+objectClass: posixGroup
+cn:: R3J1cHBlIMOmw7jDpSwgbWVkIGtvbW1h
+gidNumber: 1007
+description: Spesialtegn
+member: uid=alice,ou=Users,dc=foreningenbs,dc=no
+owner: uid=alice,ou=Users,dc=foreningenbs,dc=no
+
+dn: cn=special,ou=Groups,dc=foreningenbs,dc=no
+objectClass: groupOfNames
+objectClass: posixGroup
+cn: special
+gidNumber: 1008
+member:: Y249R3J1cHBlIMOmw7jDpVwsIG1lZCBrb21tYSxvdT1Hcm91cHMsZGM9Zm9yZW5pbmdlbmJzLGRjPW5v
+member: cn=elsewhere,ou=Other,dc=foreningenbs,dc=no
+
+dn: cn=editable,ou=Groups,dc=foreningenbs,dc=no
+objectClass: groupOfNames
+objectClass: posixGroup
+cn: editable
+gidNumber: 1009
+member: uid=bob,ou=Users,dc=foreningenbs,dc=no
+owner: uid=bob,ou=Users,dc=foreningenbs,dc=no
+
+dn: cn=Domain Users,ou=Groups,dc=foreningenbs,dc=no
+objectClass: groupOfNames
+objectClass: posixGroup
+cn: Domain Users
+gidNumber: 513
+member: uid=alice,ou=Users,dc=foreningenbs,dc=no
+
