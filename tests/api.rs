@@ -249,6 +249,8 @@ async fn returns_a_group() {
     assert_eq!(members_data["bob"]["groups_relation"]["beboer"], json!(["beboer"]));
     assert!(members_data["bob"].get("groups").is_none());
 
+    assert_eq!(get(&app, "/group/empty").await["result"]["owns"], json!(["deep"]));
+
     assert_eq!(status(&app, Method::GET, "/group/unknown").await, StatusCode::NOT_FOUND);
 }
 

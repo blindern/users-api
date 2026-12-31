@@ -116,6 +116,8 @@ struct GroupDetailBody<'a> {
     members: RefsBody<'a>,
     members_relation: &'a Relations,
     owners: RefsBody<'a>,
+    /// Groups that have this group as an owner.
+    owns: Vec<&'a str>,
     members_data: indexmap::IndexMap<&'a str, UserBody<'a>>,
 }
 
@@ -338,6 +340,7 @@ pub async fn get_group(State(app): State<App>, Path(name): Path<String>) -> Resu
         members: RefsBody::new(&group.members),
         members_relation: members,
         owners: RefsBody::new(&group.owners),
+        owns: directory.groups_owned_by_group(&group.name).collect(),
         members_data: members
             .keys()
             .filter_map(|username| directory.users.get(username))
