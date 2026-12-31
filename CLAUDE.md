@@ -5,28 +5,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Build & Development
 
 ```bash
-./gradlew runShadow  # Run locally (needs LDAP VPN access + overrides.properties)
-./gradlew check      # Lint (ktlint) + test (Spek2)
+cargo fmt --check && cargo clippy --all-targets
+scripts/test-ldap.sh  # Fresh LDAP servers in Docker, needed before each run of the tests
+cargo test
 ```
 
-JDK 25+ required. Tests use snapshot testing (snapshots in `src/test/resources/__snapshot__/`).
+See `README.md` for running locally and for the configuration.
 
 ## Architecture
 
-Kotlin REST API using **http4k** on Jetty (port 8000) that wraps an LDAP user/group directory.
+Rust REST API using **axum** (port 8000) that wraps an LDAP user/group directory.
 
-**Request flow:** HTTP → GZip filter → logging filter → auth filter → route handler → DataProvider (Caffeine cache, 5min TTL) → `ldap/Ldap.kt` → LDAP server
+**Request flow:** gzip → `telemetry::observe` (log, trace, metric) → 10 s timeout → `auth.rs` → handler in `api.rs` → `cache.rs` (whole directory, 5 min) → `ldap.rs`
 
-- `AuthFilter.kt` — HMAC-SHA256 and Bearer token auth (both use same key)
-- `ldap/` — LDAP operations, models (`User.kt`, `Group.kt`), recursive group membership expansion (`MemberExpander.kt`)
-- `api/` — endpoint handlers, each injected with DataProvider and/or Ldap
+- `auth.rs` — HMAC-SHA256 v2 and bearer token (both use same key)
+- `directory.rs` — users, groups and nested memberships in memory; no I/O
+- `ldap.rs` — reads, writes and password checks. Writes and the cached directory use the master, since the replica may lag; the replica is the fallback for reads, and also checks passwords
+- `tests/api.rs` — runs the router against the servers from `scripts/test-ldap.sh`; the replica there never receives changes
 
-Legacy endpoints (`/users`, `/group/{name}`, etc.) use a JSON envelope via `WrappedResponse` filter. v2 endpoints under `/v2/` skip the envelope.
-
-## Configuration
-
-Layered via konfig: system properties → env vars → `overrides.properties` (gitignored) → `defaults.properties`. Key settings: `users-api.ldap-admin-password`, `users-api.hmac-key`, `users-api.enforce-auth`.
+Legacy endpoints (`/users`, `/group/{name}`, etc.) use a JSON envelope via `wrap_in_envelope`. v2 endpoints under `/v2/` skip it.
 
 ## CI/CD
 
-GitHub Actions on master: check → Docker build → Artifact Registry → deploy. All Actions pinned to commit SHAs.
+GitHub Actions: test and image build in parallel, then push to Artifact Registry and deploy, on master only. All Actions pinned to commit SHAs.

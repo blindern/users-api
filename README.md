@@ -9,82 +9,78 @@ if necessary.
 All services having access to this resource have full access to the user
 database.
 
-## Tech used
-
-- JVM as runtime
-- Kotlin as language: https://kotlinlang.org/docs/reference/
-- Gradle with Kotlin DSL for building: https://docs.gradle.org/5.0/userguide/kotlin_dsl.html
-- Http4k as HTTP toolkit: https://www.http4k.org/
-- Caffeine as cache library: https://github.com/ben-manes/caffeine
-- Moshi for Json serialization: https://github.com/square/moshi
-- Spek 2 for testing: https://spekframework.org/
-- Kotest for assertions: https://kotest.io/
-- MockK for mocking: https://mockk.io/
-
 ## Development
 
-Ensure you have JDK 21 or newer on your system. If not install it through SDKMAN!
-See https://sdkman.io
+Install Rust through https://rustup.rs. It picks the version from
+`rust-toolchain.toml`.
 
-The LDAP servers are located at `ldap.zt.foreningenbs.no`. To be able
-to connect to it, you must be on the ZeroTier VPN network.
-See https://github.com/blindern/drift/
-
-Running locally:
+Lint and test, with LDAP servers in Docker that hold made-up users:
 
 ```bash
-./gradlew runShadow
+cargo fmt --check
+cargo clippy --all-targets
+scripts/test-ldap.sh # before each run of the tests
+cargo test
 ```
 
-Lint and test:
+Run locally against those servers:
 
 ```bash
-./gradlew check
-```
+scripts/test-ldap.sh
+USERS_API_HMAC_KEY=test \
+USERS_API_LDAP_ADMIN_PASSWORD=admin \
+USERS_API_LDAP_URL=ldap://localhost:3389 \
+USERS_API_LDAP_MASTER_URL=ldap://localhost:3389 \
+USERS_API_LDAP_CA_FILE=target/test-ldap-ca.crt \
+  cargo run
 
-### Checking for dependency updates
-
-```bash
-./gradlew dependencyUpdates
+curl -H "Authorization: Bearer test" localhost:8000/v2/users
 ```
 
 ## Production
 
-See https://github.com/blindern/drift/tree/master/services/users-api
+See https://github.com/blindern/drift/tree/master/ansible/roles/service-users-api
+
+Every push to `master` is deployed. The LDAP servers are only reachable on the
+ZeroTier network.
+
+Logs are JSON on stdout. Traces and metrics are sent to SigNoz.
 
 ## Configuration
 
-A file named `overrides.properties` must be present in the working directory
-and override needed properties from `defaults.properties`.
+`overrides.properties` in the working directory, or environment variables, which
+take precedence. The first two are required.
+
+| Property | Environment variable |
+|---|---|
+| `users-api.hmac-key` | `USERS_API_HMAC_KEY` |
+| `users-api.ldap-admin-password` | `USERS_API_LDAP_ADMIN_PASSWORD` |
+| `users-api.enforce-auth` (default `true`) | `USERS_API_ENFORCE_AUTH` |
+| `users-api.ldap-url` | `USERS_API_LDAP_URL` |
+| `users-api.ldap-master-url` | `USERS_API_LDAP_MASTER_URL` |
+| `users-api.ldap-ca-file` (default: the built-in `ca.crt`) | `USERS_API_LDAP_CA_FILE` |
 
 The LDAP admin password can be located at
 https://foreningenbs.no/confluence/x/PgYf
 
 The HMAC key credential can be located at `/fbs/users-api-key` on athene.
 
-## Testing the endpoint
+## Authentication
+
+Send the HMAC key as a bearer token:
 
 ```bash
 curl \
   -H "Authorization: Bearer $(cat /fbs/users-api-key)" \
-  https://foreningenbs.no/users-api/groups \
+  https://foreningenbs.no/users-api/v2/groups \
   | jq .
 ```
 
-## TODO
+Or sign the request with it, so that the key itself is never sent. See
+`src/auth.rs`.
 
-- replace HMAC with simpler bearer token (initial bearer-token version done)
-- simpler v2 version of the api
+## Endpoints
 
-## Endpoints actually in use
-
-As of Dec 2018.
-
-- `/users-api/simpleauth` (intern + simplesaml)
-- `/users-api/group/XX` (intern)
-- `/users-api/groups` (intern)
-- `/users-api/user/XX` (intern + simplesaml)
-- `/users-api/user/XX?grouplevel=2` (intern)
-- `/users-api/users` (intern)
-- `/users-api/users?emails=XX` (intern + simplesaml)
-- `/users-api/users?grouplevel=1` (intern)
+`/v2/...` is the current API. The routes without `/v2` wrap the result in
+`{"status": ..., "result": ...}`, and are still used by SimpleSAMLphp and
+intern.
