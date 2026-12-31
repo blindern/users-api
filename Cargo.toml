@@ -29,8 +29,8 @@ tracing-opentelemetry = "0.34"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter", "json"] }
 
 [dev-dependencies]
-http-body-util = "0.1"
-tower = { version = "0.5.3", features = ["util"] }
+http-body-util = "=0.1.5"
+tower = { version = "=0.5.3", features = ["util"] }
 
 [profile.release]
 strip = true
